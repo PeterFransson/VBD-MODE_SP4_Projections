@@ -1,7 +1,7 @@
 {
     "name": "modelOutput",
     "fields": {
-        "origin_date": {
+        "year": {
             "type": "date", 
             "required": true,
             "format": "%Y-%m-%d",
@@ -72,7 +72,7 @@
         }
     },
     "completeness": {
-      "fields": ["origin_date", "target", "output_type", "output_type_id"],
+      "fields": ["year", "target", "output_type", "output_type_id"],
       "unique": true
     }
 }
