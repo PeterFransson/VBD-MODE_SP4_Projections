@@ -30,7 +30,11 @@ team_disease_model
 where
 
 * `team` is the abbreviated team name and
+* `Disease` is the target disease. `Disease` has to be one of the following options
 
+  * `tbe`
+
+  * `lyme`
 * `model` is the  abbreviated name of your model.
 
 Both team and model should be less than 15 characters, and not include
@@ -42,7 +46,7 @@ Each model results file within the [modelOutputs/](./modelOutputs) subdirectory 
 naming convention:
 
 ```
-team_disease_2015-01-01_2020-12-31.csv
+team_disease_model_2015-01-01_2020-12-31.csv
 ```
 
 where
