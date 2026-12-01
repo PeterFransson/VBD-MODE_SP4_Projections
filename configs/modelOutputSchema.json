@@ -6,13 +6,23 @@
             "required": true,
             "format": "%Y-%m-%d",
             "required_values": [
-                "2023-01-01",
-                "2023-02-01"                
+                "2015-01-01",
+                "2016-02-01",
+                "2017-03-01",
+                "2018-04-01",
+                "2019-05-01",
+                "2020-06-01"                
             ],
-            "must_include_all": true,
-            "optional_values": [
-                "2023-03-01"
-            ]        
+            "must_include_all": true                 
+        },
+        "location": {
+            "type": "str",
+            "required": true,
+            "required_values": [
+                "DE125",
+                "DE111"
+            ],
+            "must_include_all": true  
         },
         "target": {
             "type": "str",
