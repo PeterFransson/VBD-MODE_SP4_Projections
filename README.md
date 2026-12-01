@@ -73,7 +73,7 @@ The `team` and `model` in this file must match the `team` and `model` in the dir
 
 The output file must contain eight columns (in any order):
 
-* `origin_date`
+* `year`
 
 * `target`
 
