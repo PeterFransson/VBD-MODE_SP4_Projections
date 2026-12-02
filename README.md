@@ -176,5 +176,5 @@ function (CDF) for the `year`-`location`-`target`, and `quantile` indicated in t
 ## Model outout validation
 
 To ensure proper data formatting, pull requests for new data or updates in
-`modelOutputs/` are validated before they are merged into the main branch of the [VBD-MODE Scenario Projection HUB](./).
+`modelOutputs/` are validated before they are merged into the `main` branch of the [VBD-MODE Scenario Projection HUB](./).
 
