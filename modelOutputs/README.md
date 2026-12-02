@@ -1,6 +1,6 @@
 
 
-# Data submission instructions (Open: 2026-12-01 to )
+# Data submission instructions (Open: 2026-12-01 to ...)
 
 This page is intended to provide all contributors to the [VBD-MODE](https://hei-planet.com/VBD-MODE/) scenario projections (SP4) with all the information they need to submit projections.
 
@@ -20,10 +20,14 @@ team_disease_model
 where
 
 * `team` is the abbreviated team name and
+* `disease` is the target disease. `disease` has to be one of the following options
 
+  * `tbe`
+
+  * `lyme`
 * `model` is the  abbreviated name of your model.
 
-Both team and model should be less than 15 characters, and not include
+Both `team` and `model` should be less than 15 characters, and not include
 hyphens nor spaces.
 
 ## Model Results
@@ -32,7 +36,7 @@ Each model results file within the [modelOutputs/](./modelOutputs) subdirectory 
 naming convention:
 
 ```
-team_disease_2015-01-01_2020-12-31.csv
+team_disease_model_2015-01-01_2020-12-31.csv
 ```
 
 where
@@ -40,7 +44,7 @@ where
 
 * `team` is the team name, and
 
-* `Disease` is the target disease. `Disease` has to be one of the following options
+* `disease` is the target disease. `disease` has to be one of the following options
 
   * `tbe`
 
@@ -59,15 +63,15 @@ The `team` and `model` in this file must match the `team` and `model` in the dir
 
 The output file must contain eight columns (in any order):
 
-* `origin_date`
-
-* `target`
+* `year`
 
 * `location`
 
+* `target`
+
 * `output_type`
 
-* `output_typeID`
+* `output_type_id`
 
 * `value`
 
@@ -85,7 +89,7 @@ a particular date for a particular target.
 | `output_type_id` |          character, logical (`NA`) |
 |      `value`     |               numeric              |
 
-### `origin_date`
+### `year`
 
 Values in the `year` column must be a date in the format
 
@@ -113,21 +117,19 @@ The requested targets are:
 
 Values in the `target` column must be one of the following character strings:
 
-* `"cases"`
+* `cases`
 
-* **ADD OTHER OPTIONS**
+#### `cases`
 
-#### `"cases"`
-
-This target is the (yearly accumulated) number of reported cases during the year that is defined by the corresponding value in the `year` column months.
+This target is the (yearly accumulated) number of reported cases during the year that is defined by the corresponding value in the `year` column.
 
 ### `output_type`
 
 Values in the `output_type` column are either
 
-* `"mean"` or
+* `mean` or
 
-* `"quantile"` (optional)
+* `quantile` (optional)
 
 ### `output_type_id`
 
@@ -152,16 +154,17 @@ Teams should provide the following 2 quantiles:
 0.025 0.975
 ```
 
-This means that if a team wants to submit quantiles there needs to be 1+2 rows for every `origin_date`-`target`-`location` group (combination)
+This means that if a team wants to submit quantiles there needs to be 1+2 rows for every `year`-`location`-`target` group (combination)
 
 ### `value`
 
 Values in the `value` column are non-negative numbers.
 
 For a "quantile" prediction, `value` is the inverse of the cumulative distribution
-function (CDF) for the `origin_date`-`target`-`location`, and `quantile` associated with that row.
+function (CDF) for the `year`-`location`-`target`, and `quantile` indicated in the associated with that row.
 
 ## Model outout validation
 
 To ensure proper data formatting, pull requests for new data or updates in
 `modelOutputs/` are validated before they are merged into the main branch of the [VBD-MODE Scenario Projection HUB](./).
+
