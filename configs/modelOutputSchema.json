@@ -72,7 +72,7 @@
         }
     },
     "completeness": {
-      "fields": ["year", "target", "output_type", "output_type_id"],
+      "fields": ["year", "target", "location", "output_type", "output_type_id"],
       "unique": true
     }
 }
