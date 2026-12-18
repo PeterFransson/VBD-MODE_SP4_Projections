@@ -1,4 +1,4 @@
-from dash import Dash, html, dcc, Input, Output
+from dash import Dash, html, dcc, Input, Output, Patch, no_update, State
 import dash_ag_grid as dag 
 import pandas as pd
 from pathlib import Path
@@ -7,9 +7,19 @@ import plotly.graph_objects as go
 import plotly.express as px
 from hubAdmin.validation import load_config
 from hubAdmin.validation import validate_filename
+
 # ==========================================
 # 1. LOAD DATA
 # ==========================================
+
+#Load shapefile
+gdf = gpd.read_file("resources/shapefiles/NUTS_RG_60M_2024_4326.geojson")
+
+# Germany only (NUTS codes start with "DE"), NUTS 3 level
+gdf = gdf[gdf["CNTR_CODE"] == "DE"].copy()
+
+# Convert to EPSG:4326
+gdf = gdf.to_crs(epsg=4326)
 
 #Get list of data files
 DATA_FOLDER = Path("modelOutputs")
@@ -25,11 +35,25 @@ for file in files_path:
     info = validate_filename(file, config)
     files.append({**info, 'path': file})
 
-#df = pd.read_csv(files_path[0])
-#df["date"] = pd.to_datetime(df["year"])
+gdf = gdf[gdf["LEVL_CODE"] == 3].reset_index(drop=True)
+gdf["value"] = 0
 
-# Identify available regions
-#regions = sorted(df["location"].dropna().unique())
+germany_fig = px.choropleth_map(
+    gdf,
+    geojson=gdf,
+    locations="NUTS_ID",
+    featureidkey="properties.NUTS_ID",
+    color="value",
+    color_continuous_scale=[(0, "lightgrey"), (0.5, "lightblue"), (1, "crimson")],
+    range_color=(0, 1),
+    hover_name="NUTS_NAME",
+    map_style="carto-positron",
+    zoom=5,
+    center={"lat": 51.2, "lon": 10.4},
+    opacity=0.7,
+)
+germany_fig.update_layout(margin=dict(l=0, r=0, t=0, b=0), coloraxis_showscale=False)
+germany_fig.update_traces(marker_line_width=0.5, marker_line_color="white")
 
 # ==========================================
 # 2. INITIALIZE DASH
@@ -45,6 +69,8 @@ server = app.server
 # ==========================================
 
 app.layout = html.Div([
+
+    dcc.Store(id="available_regions", data=[]),  # Store for available regions based on selected teams and models
     
     # Header
     html.Div([
@@ -77,29 +103,41 @@ app.layout = html.Div([
                     {"label": x, "value": x}
                     for x in sorted(set([f['team'] for f in files]))
                 ],
-                placeholder="Select one or more teams",
+                placeholder="Select team/s",
                 multi=True
             ),
 
             dcc.Dropdown(
                 id="model",
-                placeholder="Select one or more models",
+                placeholder="Select model/s",
                 multi=True
             ),
 
             dcc.Dropdown(
                 id="region",
-                placeholder="Select one or more regions",
+                placeholder="Select region/s",
                 multi=True
             )
         ],id="side_bar"),
 
         # Main graph
         html.Div([
-            dcc.Graph(id="time-series")
+
+            html.Div([       
+
+                dcc.Graph(
+                    id="germany-map",            
+                    figure=germany_fig,
+                    style={"height": "85vh"}
+                )
+            ],id="map"),
+            
+            html.Div([
+                dcc.Graph(id="time-series") 
+            ],id="xy_graph")            
         ],id="graph")
 
-    ],id="main")
+    ],id="main"),
 ])
 
 # ==========================================
@@ -124,18 +162,15 @@ def update_models(teams):
         for x in models
     ], []
 
-# Update region options based on selected teams and models
 @app.callback(
-    Output("region", "options"),
-    Output("region", "value"),
+    Output("available_regions", "data"),
     Input("team", "value"),
     Input("model", "value")
 )
-def update_regions(teams, models):
-
+def update_available_regions(teams, models):
     if not teams or not models:
-        return [], []
-
+            return {}
+    
     files_filtered = sorted([f['path'] for f in files if f['team'] in teams and f['model'] in models])
 
     regions = []
@@ -146,10 +181,41 @@ def update_regions(teams, models):
 
     regions = sorted(set(regions))
 
+    return regions
+
+# Update region options based on selected teams and models
+@app.callback(
+    Output("region", "options"),
+    Output("region", "value"),
+    Input("available_regions", "data"),
+    Input("germany-map", "clickData"),
+    State("region", "value"),
+    prevent_initial_call=True,    
+)
+def update_regions(regions,click_data, current_selection):
+
+    # If no regions are available, return empty options and values
+    if not regions:
+        return [], []     
+
+    #If a region is clicked on the map, update the current selection
+    if click_data:
+
+        clicked = click_data["points"][0]["location"] #Get the NUTS_ID of the clicked region
+
+        if clicked not in regions:
+            return no_update, no_update # ignore unavailable regions
+
+        current_selection = list(current_selection or [])
+        if clicked in current_selection:
+            current_selection.remove(clicked) # click again -> deselect
+        else:
+            current_selection.append(clicked)
+            
     return [
-        {"label": x, "value": x}
+        {"label": gdf.loc[gdf["NUTS_ID"] == x,"NUTS_NAME"].iloc[0], "value": x}
         for x in regions
-    ], []
+    ], current_selection
 
 # Update time series graph based on selected teams, models, and regions
 @app.callback(
@@ -212,9 +278,9 @@ def update_graph(teams, models, regions):
                 marker=dict(size=6)
             ))
 
-    # ======================================
-    # 5. GRAPH FORMATTING
-    # ======================================
+# ======================================
+# 5. GRAPH FORMATTING
+# ======================================
 
     fig.update_layout(
         title="Reported Yearly Cases",
@@ -240,6 +306,22 @@ def update_graph(teams, models, regions):
 
     return fig
 
+
+# ==========================================
+# 7. Update Map
+# ==========================================
+
+@app.callback(
+        Output("germany-map", "figure"),
+        Input("region", "value"),
+        Input("available_regions", "data")
+)
+
+def update_map_selected(regions, available_regions):
+    selected = set(regions or [])
+    patched = Patch()
+    patched["data"][0]["z"] = [0.5*int(nid in available_regions)+0.5*int(nid in selected) for nid in gdf["NUTS_ID"]]
+    return patched
 
 # ==========================================
 # 6. RUN APPLICATION
